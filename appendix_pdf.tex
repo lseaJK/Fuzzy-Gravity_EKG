@@ -1,0 +1,135 @@
+\documentclass[runningheads]{llncs}
+
+% --- 导言区：包含必要的宏包 ---
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{verbatim}
+\usepackage{url}
+\usepackage{enumitem}
+
+\begin{document}
+
+% --- 如果单独编译，这里需要一个标题 ---
+\title{Appendix: Fuzzy-Enhanced Physical-Logical Synergistic Framework for Document-Level Event Graph Construction}
+\author{} % 单独编译时可留空或填入姓名
+\institute{}
+\maketitle
+
+\appendix
+
+\section{Generative Data Reformation and Prompt Design}
+\label{sec:appendix_data_example}
+
+To fully adapt traditional datasets to our Physical-Logical Synergistic Framework, each generated event node must possess both "Physical Mass" (instantiated arguments) and "Logical Connectivity" (relations). While datasets like ChFinAnn provide rich arguments, others like EventStoryLine (ESC) predominantly focus on relational topologies (triggers and edges) but lack explicitly structured arguments. 
+
+To bridge this gap, we employed a highly capable LLM (e.g., DeepSeek-v3.1) to perform \textbf{Argument Augmentation} on the ESC dataset prior to Supervised Fine-Tuning (SFT). We designed a dynamic journalistic schema to extract context-aware arguments for each given trigger, while strictly preserving the original graph topology (event IDs and relation scopes).
+
+\subsection{Dataset-Specific LLM Augmentation Prompts}
+
+To construct a unified evaluation space where every event possesses both physical mass (instantiated triggers and arguments) and logical connectivity (relational edges), we deploy dataset-specific instruction templates prior to SFT. The augmentation objectives are strictly tailored to resolve the unique structural deficits inherent in each raw benchmark:
+
+\vspace{1mm}
+\noindent\textbf{1. ChFinAnn (Trigger-Argument Anchoring):} 
+While ChFinAnn provides rich argument clusters, it frequently lacks explicit trigger word annotations anchored to the source text. We instruct the LLM to physically ground these abstract schemas.
+\begin{quote}
+\small
+\textbf{System Prompt:} You are an expert event extraction model. Your task is to ground abstract event schemas into exact textual spans. \\
+\textbf{User Prompt:} Given the financial document and a list of extracted event types with their populated arguments, locate and extract the exact trigger word from the source text that anchors each event. You must ensure the generated trigger is a verbatim substring of the source text.
+\end{quote}
+
+\vspace{1mm}
+\noindent\textbf{2. WikiEvents (Relational Edge Imputation):} 
+WikiEvents offers comprehensive trigger and argument annotations but lacks dense document-level logical edges. We prompt the LLM to align its graph topology with the ESC relational schema.
+\begin{quote}
+\small
+\textbf{System Prompt:} You are an expert graph reasoning model. Your task is to construct valid multi-hop relational topologies between instantiated event nodes. \\
+\textbf{User Prompt:} Given the document and fully instantiated event nodes (triggers and arguments), infer the temporal or causal dependencies between node pairs. Assign a relation type strictly from [\texttt{BEFORE}, \texttt{AFTER}, \texttt{CAUSE}, \texttt{NONE}]. Filter out redundant \texttt{NONE} edges to output a sparse, connected graph.
+\end{quote}
+
+\vspace{1mm}
+\noindent\textbf{3. EventStoryLine (Argument Instantiation):} 
+ESC predominantly provides relational topologies (bare triggers and edges) but lacks explicitly structured arguments. We instruct the LLM to populate these nodes with physical attributes.
+\begin{quote}
+\small
+\textbf{System Prompt:} You are an expert event extraction model. Your task is to supplement fragmented triggers with comprehensive arguments while strictly preserving graph topology. \\
+\textbf{User Prompt:} Given the news text, predefined event triggers with IDs (\texttt{e\_id}), and their logical relations, extract missing arguments based on journalistic elements (\texttt{Participants}, \texttt{Location}, \texttt{Time}, \texttt{Impact}). You must strictly retain the original \texttt{e\_id} mappings and relational arrays.
+\end{quote}
+
+\subsection{Structured Target Output Examples}
+Through this LLM-assisted reformation, the final target outputs used for SFT uniformly encapsulate both spatial arguments and logical edges.
+
+\paragraph{Example 1: Spatial Accretion (ChFinAnn Dataset)}
+\begin{quote}
+\small
+\begin{verbatim}
+[
+  {
+    "event_type": "EquityUnderweight",
+    "trigger": "减持",
+    "arguments": {
+      "EquityHolder": "中国工商银行股份有限公司湖北省分行",
+      "TradedShares": "3740546股",
+      "EndDate": "2009年1月16日",
+      "LaterHoldingShares": "7343761股"
+    }
+  }
+]
+\end{verbatim}
+\end{quote}
+
+\paragraph{Example 2: Topological Reasoning (EventStoryLine Dataset)}
+Based on the raw data (\texttt{doc\_id: 41\_1}), the purely topological tensor annotations are fully enriched with physical arguments across all 15 events, effectively forming unified graph nodes with exact topological anchors:
+\begin{quote}
+\scriptsize
+\begin{verbatim}
+{
+  "events": [
+    {"e_id": "E0", "event_type": "Attack", "trigger": "Bombs", 
+     "arguments": {"Participants": "Sudan", "Target": "Yida Refugee Camp", 
+                   "Time": "Nov 10, 2011"}},
+    {"e_id": "E1", "event_type": "Attack", "trigger": "attacked", 
+     "arguments": {"Participants": "SAF", "Target": "refugee camp", 
+                   "Location": "South Sudan", "Time": "2:53 p.m. local time today"}},
+    {"e_id": "E2", "event_type": "Casualty", "trigger": "killed", 
+     "arguments": {"Participants": "no one"}},
+    {"e_id": "E3", "event_type": "Casualty", "trigger": "injured", 
+     "arguments": {"Participants": "no one"}},
+    {"e_id": "E4", "event_type": "Attack", "trigger": "attack", 
+     "arguments": {"Target": "refugee camp"}},
+    {"e_id": "E5", "event_type": "Attack", "trigger": "attack", 
+     "arguments": {"Participants": "SAF spokesman"}},
+    {"e_id": "E6", "event_type": "Attack", "trigger": "dropped", 
+     "arguments": {"Target": "four bombs"}},
+    {"e_id": "E7", "event_type": "Explosion", "trigger": "explode", 
+     "arguments": {"Target": "one bomb"}},
+    {"e_id": "E8", "event_type": "Movement", "trigger": "fell", 
+     "arguments": {"Target": "one bomb", "Location": "primary school yard"}},
+    {"e_id": "E9", "event_type": "Movement", "trigger": "falling", 
+     "arguments": {"Target": "several more", "Location": "close vicinity"}},
+    {"e_id": "E10", "event_type": "Explosion", "trigger": "explosion", 
+     "arguments": {"Target": "large explosion"}},
+    {"e_id": "E11", "event_type": "Attack", "trigger": "attacks", 
+     "arguments": {"Participants": "SAF's signature Antonov bombers"}},
+    {"e_id": "E12", "event_type": "Movement", "trigger": "landed", 
+     "arguments": {"Target": "One of the bombs", 
+                   "Location": "inside a primary school yard"}},
+    {"e_id": "E13", "event_type": "Attack", "raid", 
+     "arguments": {"Location": "in the camp"}},
+    {"e_id": "E14", "event_type": "Casualty", "trigger": "injured", 
+     "arguments": {"Participants": "no children or staff"}}
+  ],
+  "relations": [
+    {"source": "E3", "target": "E5", "relation_type": "CAUSE", "scope": "INTER"},
+    {"source": "E3", "target": "E6", "relation_type": "CAUSE", "scope": "INTER"},
+    {"source": "E3", "target": "E13", "relation_type": "CAUSE", "scope": "INTER"},
+    {"source": "E5", "target": "E8", "relation_type": "CAUSE", "scope": "INTER"},
+    {"source": "E5", "target": "E9", "relation_type": "CAUSE", "scope": "INTER"},
+    {"source": "E5", "target": "E12", "relation_type": "CAUSE", "scope": "INTER"}
+  ]
+}
+\end{verbatim}
+\end{quote}
+
+\end{document}
